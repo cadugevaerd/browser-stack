@@ -1,0 +1,52 @@
+version: "3.8"
+
+services:
+  chrome:
+    image: browserless/chrome:latest
+    container_name: browser-stack-chrome
+    restart: unless-stopped
+    ports:
+      - "3000:3000"     # Browserless API
+      - "9222:9222"     # Chrome DevTools Protocol (CDP)
+    environment:
+      - CONNECTION_TIMEOUT=600000
+      - MAX_CONCURRENT_SESSIONS=5
+      - ENABLE_DEBUGGER=true
+      - PREBOOT_CHROME=true
+      - KEEP_ALIVE=true
+      - DEFAULT_BLOCK_ADS=true
+      - TOKEN=${BROWSERLESS_TOKEN:-}
+    volumes:
+      - chrome-data:/tmp/browserless-data
+    shm_size: "2gb"
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:3000/pressure"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+
+  # VNC access for manual authentication
+  chrome-vnc:
+    image: selenium/standalone-chrome:latest
+    container_name: browser-stack-vnc
+    restart: unless-stopped
+    ports:
+      - "4444:4444"     # Selenium WebDriver
+      - "7900:7900"     # noVNC web interface
+      - "5900:5900"     # VNC
+    environment:
+      - SE_VNC_NO_PASSWORD=1
+      - SE_SCREEN_WIDTH=1920
+      - SE_SCREEN_HEIGHT=1080
+      - SE_NODE_MAX_SESSIONS=1
+    volumes:
+      - vnc-data:/home/seluser/.config
+    shm_size: "2gb"
+
+volumes:
+  chrome-data:
+  vnc-data:
+
+networks:
+  default:
+    name: browser-stack-net
